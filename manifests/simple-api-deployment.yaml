@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tp2-api
+  namespace: tp2-platform
+  labels:
+    app: tp2-api
+    component: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: tp2-api
+  template:
+    metadata:
+      labels:
+        app: tp2-api
+    spec:
+      containers:
+      - name: api
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"

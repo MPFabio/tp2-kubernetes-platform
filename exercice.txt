@@ -1,0 +1,66 @@
+TP2 — From Scratch (Kubernetes) — Construire & Opérer votre mini-plateforme
+==================================================================================
+
+Contexte
+--------
+Vous repartez **de zéro**. Aucun fichier n’est fourni. Votre mission est de concevoir, déployer et documenter une stack **Front + API** stateless en respectant les exigences ci‑dessous. Vous êtes libres sur les langages/outils, tant que votre cluster peut exécuter l’application.
+
+Exigences minimales
+-------------------
+1) **Namespace** dédié (nom cohérent, labels propres).
+2) **API** :
+   - Endpoint `/` répondant en JSON.
+   - Endpoint `/health` pour les probes.
+   - **Dockerfile multi-stage** et **utilisateur non-root**.
+   - L’image de l’API doit être **pullable** par le cluster au moment du déploiement.
+3) **Deployment API** :
+   - ≥ **3 réplicas**.
+   - **readinessProbe** et **livenessProbe** distinctes (+ **startupProbe** si nécessaire).
+   - **resources** (`requests` + `limits`, mémoire exigée).
+4) **Service API** :
+   - **ClusterIP** (`port: 80` → `targetPort: <port app>`).
+5) **Front** :
+   - **Deployment** (≥ 1 réplique).
+   - **Service** en **NodePort** (port libre ≥ 30000) pour accès depuis l’hôte local.
+6) **Cohérence** :
+   - **Labels/Selectors** strictement alignés (Service ↔ Pods).
+   - Manifests propres (apiVersion/kind/metadata/spec) et versions d’image explicites.
+7) **Opérations** :
+   - **Rolling update** d’une nouvelle version de l’API **sans coupure** + **rollback** documenté.
+   - **Diagnostic réseau/DNS** interne (preuve d’accès à l’API par son **Service**).
+   - Journal des **commandes clés** exécutées.
+8) **Rendu professionnel** (PDF ou Markdown) :
+   - **Architecture** : schéma simple + paragraphe explicatif.
+   - **Choix techniques justifiés** (probes, ressources, exposition).
+   - **Captures** pertinentes (kubectl/k9s/navigateur).
+   - **Limites & améliorations** (Ingress/TLS, quotas, autoscaling, observabilité, NetPol…).
+
+Durée & Autonomie
+-----------------
+- **≥ 4 heures** de travail effectif.
+- Pas d’indices. Vous pouvez vous référer à la **documentation officielle**.
+
+Critères d’acceptation (contrôles rapides)
+------------------------------------------
+- `kubectl get svc` : un **ClusterIP** pour l’API et **un NodePort** pour le Front.
+- `kubectl get endpointslices` : l’API a des backends **Ready**.
+- `kubectl rollout status deploy/<api>` : ok lors de la montée de version.
+- `curl http://<NodeIP>:<NodePort>` : Front accessible.
+- Preuve d’un appel interne : `kubectl exec deploy/<front> -- wget -qO- http://<api-service>:80/health`.
+
+Barème (20 pts)
+---------------
+- Conception & conformité (namespace, objets, labels/selectors) ........ **4 pts**
+- API & Dockerfile (multi-stage, non-root, endpoints) .................. **4 pts**
+- Probes & ressources (calibrage + explication) ........................ **4 pts**
+- Services & exposition locale (ClusterIP + NodePort fonctionnels) ..... **3 pts**
+- Opérations (rollout, rollback, diagnostics réseau/DNS) ............... **3 pts**
+- Rendu (structure, clarté, captures, section “améliorations”) ......... **2 pts**
+
+Livrables
+---------
+- Dossier `manifests/` complet (YAML).
+- Dossier `app/` avec **Dockerfile** + sources de l’API (et du front, si nécessaire).
+- Rendu **PDF** ou **Markdown** structuré (intitulé `TP2_Nom_Prenom.pdf|md`).
+
+Bon courage — soignez la **cohérence** (labels/selectors) et la **lisibilité** de vos manifests.

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TP2 Kubernetes - Frontend</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>TP2 Kubernetes Platform</h1>
+            <p>Frontend + API stateless</p>
+        </header>
+
+        <main>
+            <section class="api-status">
+                <h2>Statut de l'API</h2>
+                <div id="api-status" class="status-indicator">
+                    <span class="loading">Vérification...</span>
+                </div>
+                <button id="check-api" class="btn">Actualiser</button>
+            </section>
+
+            <section class="api-info">
+                <h2>Informations API</h2>
+                <div id="api-info" class="info-box">
+                    <p>Cliquez sur "Actualiser" pour charger les informations</p>
+                </div>
+            </section>
+
+            <section class="system-info">
+                <h2>🔧 Informations Système</h2>
+                <div id="system-info" class="info-box">
+                    <p>Cliquez sur "Actualiser" pour charger les informations</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>TP2 From Scratch - Kubernetes Platform</p>
+            <p>Version 1.0.0</p>
+        </footer>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://tp2-api-service:80';
+        
+        // Éléments DOM
+        const apiStatusEl = document.getElementById('api-status');
+        const apiInfoEl = document.getElementById('api-info');
+        const systemInfoEl = document.getElementById('system-info');
+        const checkApiBtn = document.getElementById('check-api');
+
+        // Fonction pour vérifier le statut de l'API
+        async function checkApiStatus() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    const data = await response.json();
+                    apiStatusEl.innerHTML = `
+                        <span class="status healthy">API Opérationnelle</span>
+                        <div class="status-details">
+                            <p><strong>Version:</strong> ${data.version}</p>
+                            <p><strong>Uptime:</strong> ${Math.round(data.uptime)}s</p>
+                            <p><strong>Dernière vérification:</strong> ${new Date(data.timestamp).toLocaleString()}</p>
+                        </div>
+                    `;
+                    return true;
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                apiStatusEl.innerHTML = `
+                    <span class="status error">API Indisponible</span>
+                    <div class="status-details">
+                        <p><strong>Erreur:</strong> ${error.message}</p>
+                        <p><strong>URL:</strong> ${API_BASE_URL}/health</p>
+                    </div>
+                `;
+                return false;
+            }
+        }
+
+        // Fonction pour charger les informations de l'API
+        async function loadApiInfo() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/`);
+                if (response.ok) {
+                    const data = await response.json();
+                    apiInfoEl.innerHTML = `
+                        <div class="info-item">
+                            <h3>${data.message}</h3>
+                            <p><strong>Version:</strong> ${data.version}</p>
+                            <p><strong>Timestamp:</strong> ${new Date(data.timestamp).toLocaleString()}</p>
+                            <p><strong>Endpoints disponibles:</strong></p>
+                            <ul>
+                                ${Object.entries(data.endpoints).map(([key, value]) => 
+                                    `<li><strong>${key}:</strong> ${value}</li>`
+                                ).join('')}
+                            </ul>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                apiInfoEl.innerHTML = `
+                    <div class="error">
+                        <p><strong>Erreur lors du chargement:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Fonction pour charger les informations système
+        async function loadSystemInfo() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/info`);
+                if (response.ok) {
+                    const data = await response.json();
+                    systemInfoEl.innerHTML = `
+                        <div class="info-item">
+                            <h3>Système</h3>
+                            <p><strong>Node.js:</strong> ${data.system.nodeVersion}</p>
+                            <p><strong>Plateforme:</strong> ${data.system.platform} (${data.system.arch})</p>
+                            <p><strong>Uptime:</strong> ${Math.round(data.system.uptime)}s</p>
+                            
+                            <h3>Mémoire</h3>
+                            <p><strong>RSS:</strong> ${Math.round(data.memory.rss / 1024 / 1024)} MB</p>
+                            <p><strong>Heap Used:</strong> ${Math.round(data.memory.heapUsed / 1024 / 1024)} MB</p>
+                            <p><strong>Heap Total:</strong> ${Math.round(data.memory.heapTotal / 1024 / 1024)} MB</p>
+                            
+                            <h3>Environnement</h3>
+                            <p><strong>Port:</strong> ${data.env.port}</p>
+                            <p><strong>NODE_ENV:</strong> ${data.env.nodeEnv}</p>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                systemInfoEl.innerHTML = `
+                    <div class="error">
+                        <p><strong>Erreur lors du chargement:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Fonction principale de vérification
+        async function refreshAll() {
+            checkApiBtn.disabled = true;
+            checkApiBtn.textContent = 'Vérification...';
+            
+            const isApiHealthy = await checkApiStatus();
+            
+            if (isApiHealthy) {
+                await Promise.all([
+                    loadApiInfo(),
+                    loadSystemInfo()
+                ]);
+            } else {
+                apiInfoEl.innerHTML = '<div class="error"><p>API indisponible - impossible de charger les informations</p></div>';
+                systemInfoEl.innerHTML = '<div class="error"><p>API indisponible - impossible de charger les informations</p></div>';
+            }
+            
+            checkApiBtn.disabled = false;
+            checkApiBtn.textContent = 'Actualiser';
+        }
+
+        // Event listeners
+        checkApiBtn.addEventListener('click', refreshAll);
+
+        // Vérification automatique au chargement
+        document.addEventListener('DOMContentLoaded', refreshAll);
+
+        // Vérification périodique (toutes les 30 secondes)
+        setInterval(checkApiStatus, 30000);
+    </script>
+</body>
+</html>

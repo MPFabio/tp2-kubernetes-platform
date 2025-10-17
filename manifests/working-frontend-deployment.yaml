@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tp2-frontend
+  namespace: tp2-platform
+  labels:
+    app: tp2-frontend
+    component: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tp2-frontend
+  template:
+    metadata:
+      labels:
+        app: tp2-frontend
+    spec:
+      containers:
+      - name: frontend
+        image: ealen/echo-server:latest
+        ports:
+        - containerPort: 3000
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
